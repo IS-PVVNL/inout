@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Technician Attendance Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center mx-auto mb-3 text-xl font-bold shadow">
+          TA
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Attendance Portal</h1>
+        <p class="text-xs text-slate-500 mt-1">Device Locked • Live Selfie • GPS Stamp</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">User ID</label>
+          <input id="loginUser" type="text" placeholder="e.g. saurabh / di1 / admin"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="loginPass" type="password" placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+        </div>
+        <button id="loginBtn" onclick="doLogin()"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow transition">
+          Login
+        </button>
+        <p id="loginMsg" class="text-xs text-red-600 text-center font-medium"></p>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center leading-relaxed">
+        Tech: <span class="font-mono text-slate-600">saurabh / 1234</span> •
+        DI: <span class="font-mono text-slate-600">di1 / di123</span> •
+        Admin: <span class="font-mono text-slate-600">admin / admin123</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIRST-TIME PASSWORD CHANGE VIEW -->
+  <div id="pwdView" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm border border-slate-200">
+      <h2 class="text-lg font-bold text-slate-900 text-center">Set New Password</h2>
+      <p class="text-xs text-slate-500 text-center mt-1 mb-5">
+        First-time login: Suraksha ke liye apna naya password set karein.
+      </p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">New Password</label>
+          <input id="newPwd" type="password" placeholder="Min 4 characters"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Confirm New Password</label>
+          <input id="confirmPwd" type="password" placeholder="Re-enter password"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button id="pwdBtn" onclick="doChangePassword()"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow">
+          Update Password & Continue
+        </button>
+        <p id="pwdMsg" class="text-xs text-red-600 text-center font-medium"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECHNICIAN VIEW -->
+  <div id="techView" class="hidden min-h-screen flex flex-col">
+    <!-- Top Compact Header -->
+    <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md sticky top-0 z-20">
+      <div>
+        <h2 id="techName" class="font-bold text-sm leading-tight">Technician</h2>
+        <p id="techDiv" class="text-[11px] text-slate-300">Division</p>
+      </div>
+      <button onclick="logout()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium">
+        Logout
+      </button>
+    </header>
+
+    <main class="p-3 max-w-md w-full mx-auto space-y-3 flex-1">
+      <!-- Status Card -->
+      <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-200">
+        <div class="flex justify-between items-center mb-1.5">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Aaj ka Status</span>
+          <span id="statusBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-200 font-bold">Loading...</span>
+        </div>
+        <div id="statusDetails" class="text-xs text-slate-600 space-y-0.5"></div>
+      </div>
+
+      <!-- Camera Card -->
+      <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Live Selfie</span>
+          <span id="gpsStatus" class="text-[11px] font-semibold text-amber-600">GPS fetching...</span>
+        </div>
+
+        <div class="relative bg-black rounded-xl overflow-hidden aspect-[3/4] mb-2.5 flex items-center justify-center">
+          <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+          <img id="previewImg" class="hidden w-full h-full object-cover" alt="Stamped Preview" />
+        </div>
+
+        <p id="addrPreview" class="text-[11px] text-slate-500 mb-3 min-h-[16px] leading-snug"></p>
+
+        <div id="actionButtons" class="grid grid-cols-2 gap-2.5">
+          <button id="btnCheckIn" onclick="captureAndStamp('CHECK-IN')"
+            class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold py-3 rounded-xl text-sm shadow">
+            Check-In
+          </button>
+          <button id="btnCheckOut" onclick="captureAndStamp('CHECK-OUT')"
+            class="bg-orange-600 hover:bg-orange-700 disabled:opacity-40 text-white font-bold py-3 rounded-xl text-sm shadow">
+            Check-Out
+          </button>
+        </div>
+
+        <div id="confirmBar" class="hidden space-y-2">
+          <button id="btnSubmit" onclick="submitStampedPhoto()"
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm shadow">
+            Upload & Save Attendance
+          </button>
+          <button onclick="retakePhoto()"
+            class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 rounded-xl text-xs">
+            Retake Photo
+          </button>
+        </div>
+
+        <p id="techMsg" class="text-xs text-center mt-2.5 font-semibold"></p>
+      </div>
+    </main>
+  </div>
+
+  <!-- DI / ADMIN PANEL -->
+  <div id="panelView" class="hidden min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white px-4 py-3 flex flex-wrap gap-2 items-center justify-between shadow-md sticky top-0 z-20">
+      <div>
+        <h2 id="panelTitle" class="font-bold text-sm sm:text-base leading-tight">Dashboard</h2>
+        <p class="text-[11px] text-slate-300">Attendance Approval & Device Control</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="switchTab('att')" id="tabAttBtn" class="bg-blue-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold">
+          Attendance
+        </button>
+        <button onclick="switchTab('dev')" id="tabDevBtn" class="bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg font-semibold">
+          Devices
+        </button>
+        <button onclick="logout()" class="bg-red-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <main class="p-3 sm:p-4 max-w-6xl w-full mx-auto flex-1">
+      <!-- ATTENDANCE TAB -->
+      <div id="tabAtt">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <input id="adminDate" type="date" onchange="loadAdminRecords()"
+              class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-medium" />
+            <button onclick="loadAdminRecords()" class="bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">
+              Refresh
+            </button>
+          </div>
+          <div id="panelStats" class="flex gap-2 text-[11px] font-bold"></div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="p-3">Date</th>
+                <th class="p-3">Technician</th>
+                <th class="p-3">Division</th>
+                <th class="p-3">Check-In</th>
+                <th class="p-3">Check-Out</th>
+                <th class="p-3">Approval</th>
+                <th class="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="p-6 text-center text-slate-400">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DEVICE RESET TAB -->
+      <div id="tabDev" class="hidden">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="p-3">User ID</th>
+                <th class="p-3">Name</th>
+                <th class="p-3">Division</th>
+                <th class="p-3">Password Set</th>
+                <th class="p-3">Device Status</th>
+                <th class="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="techListBody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="p-6 text-center text-slate-400">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <canvas id="canvas" class="hidden"></canvas>
+
+  <script>
+    // Aapka Apps Script Web App URL
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzCjLd_znMR5m6hkqydEWhMOr5fjd9AOurSpyE0F711gsdt-IAJddi1zKG39VIVEEw0/exec';
+
+    let currentUser = null;
+    let streamRef = null;
+    let currentGPS = { lat: null, lng: null, address: 'Fetching location...' };
+    let pendingPayload = null;
+
+    async function callAPI(bodyObj) {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      return await resp.json();
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem('ATT_DEVICE_ID');
+      if (!id) {
+        id = 'DEV-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10);
+        localStorage.setItem('ATT_DEVICE_ID', id);
+      }
+      return id;
+    }
+
+    async function doLogin() {
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+      const msg = document.getElementById('loginMsg');
+      msg.textContent = '';
+
+      if (!u || !p) { msg.textContent = 'User ID aur Password daalein.'; return; }
+
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      try {
+        const res = await callAPI({ action: 'login', userId: u, password: p, deviceId: getDeviceId() });
+        if (!res.success) { msg.textContent = res.message; return; }
+        currentUser = res.user;
+        document.getElementById('loginView').classList.add('hidden');
+        if (currentUser.requirePasswordChange) {
+          document.getElementById('pwdView').classList.remove('hidden');
+        } else {
+          openDashboard();
+        }
+      } catch (err) {
+        msg.textContent = 'Network Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Login';
+      }
+    }
+
+    async function doChangePassword() {
+      const np = document.getElementById('newPwd').value.trim();
+      const cp = document.getElementById('confirmPwd').value.trim();
+      const msg = document.getElementById('pwdMsg');
+      msg.textContent = '';
+
+      if (np.length < 4) { msg.textContent = 'Min 4 characters ka password daalein.'; return; }
+      if (np !== cp) { msg.textContent = 'Dono passwords match nahi kar rahe.'; return; }
+
+      const btn = document.getElementById('pwdBtn');
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      try {
+        const res = await callAPI({ action: 'changePassword', userId: currentUser.userId, newPassword: np });
+        if (!res.success) { msg.textContent = res.message; return; }
+        currentUser.requirePasswordChange = false;
+        document.getElementById('pwdView').classList.add('hidden');
+        openDashboard();
+      } catch (err) {
+        msg.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Update Password & Continue';
+      }
+    }
+
+    function openDashboard() {
+      if (currentUser.role === 'ADMIN' || currentUser.role === 'DI') {
+        document.getElementById('panelView').classList.remove('hidden');
+        document.getElementById('panelTitle').textContent =
+          currentUser.role === 'ADMIN' ? 'Admin Panel (All Divisions)' : `DI Panel (${currentUser.division})`;
+        document.getElementById('adminDate').value = new Date().toISOString().split('T')[0];
+        loadAdminRecords();
+        loadTechniciansList();
+      } else {
+        document.getElementById('techView').classList.remove('hidden');
+        document.getElementById('techName').textContent = currentUser.name;
+        document.getElementById('techDiv').textContent = currentUser.division;
+        initCamera();
+        initGPS();
+        refreshTodayStatus();
+      }
+    }
+
+    function logout() {
+      if (streamRef) streamRef.getTracks().forEach(t => t.stop());
+      currentUser = null;
+      location.reload();
+    }
+
+    function switchTab(tab) {
+      const isAtt = tab === 'att';
+      document.getElementById('tabAtt').classList.toggle('hidden', !isAtt);
+      document.getElementById('tabDev').classList.toggle('hidden', isAtt);
+      document.getElementById('tabAttBtn').className = isAtt
+        ? 'bg-blue-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold'
+        : 'bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg font-semibold';
+      document.getElementById('tabDevBtn').className = !isAtt
+        ? 'bg-blue-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold'
+        : 'bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg font-semibold';
+      if (!isAtt) loadTechniciansList();
+    }
+
+    async function refreshTodayStatus() {
+      try {
+        const st = await callAPI({ action: 'getTodayStatus', userId: currentUser.userId });
+        const badge = document.getElementById('statusBadge');
+        const details = document.getElementById('statusDetails');
+        const btnIn = document.getElementById('btnCheckIn');
+        const btnOut = document.getElementById('btnCheckOut');
+
+        if (!st.checkedIn) {
+          badge.textContent = 'Not Checked-In';
+          badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold';
+          details.innerHTML = 'Aapne aaj abhi tak Check-In nahi kiya hai.';
+          btnIn.disabled = false;
+          btnOut.disabled = true;
+        } else {
+          const appr = st.approvalStatus || 'PENDING';
+          badge.textContent = appr;
+          badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold ' +
+            (appr === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' :
+             appr === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700');
+          details.innerHTML = `Check-In: <b>${st.checkInTime}</b>` +
+            (st.checkOutTime ? ` | Check-Out: <b>${st.checkOutTime}</b>` : '') +
+            (st.approvalRemarks ? `<br/>Remarks: <span class="text-slate-700">${st.approvalRemarks}</span>` : '');
+          btnIn.disabled = true;
+          btnOut.disabled = st.checkedOut;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function initCamera() {
+      try {
+        streamRef = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 800 } },
+          audio: false
+        });
+        document.getElementById('video').srcObject = streamRef;
+      } catch (e) {
+        document.getElementById('techMsg').textContent = 'Camera permission allow karein: ' + e.message;
+      }
+    }
+
+    function initGPS() {
+      const gpsEl = document.getElementById('gpsStatus');
+      if (!navigator.geolocation) { gpsEl.textContent = 'GPS not supported'; return; }
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          currentGPS.lat = pos.coords.latitude.toFixed(6);
+          currentGPS.lng = pos.coords.longitude.toFixed(6);
+          gpsEl.textContent = `GPS OK (${currentGPS.lat}, ${currentGPS.lng})`;
+          gpsEl.className = 'text-[11px] font-semibold text-emerald-600';
+          try {
+            const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${currentGPS.lat}&lon=${currentGPS.lng}`);
+            const j = await r.json();
+            currentGPS.address = j.display_name || `${currentGPS.lat}, ${currentGPS.lng}`;
+          } catch {
+            currentGPS.address = `${currentGPS.lat}, ${currentGPS.lng}`;
+          }
+          document.getElementById('addrPreview').textContent = '📍 ' + currentGPS.address;
+        },
+        () => {
+          gpsEl.textContent = 'GPS Error! Location ON karein';
+          gpsEl.className = 'text-[11px] font-semibold text-red-600';
+        },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+
+    function captureAndStamp(action) {
+      const msg = document.getElementById('techMsg');
+      msg.textContent = '';
+      if (!currentGPS.lat || !currentGPS.lng) {
+        msg.textContent = 'GPS location abhi nahi mili. Phone ka Location ON karke wait karein.';
+        msg.className = 'text-xs text-center mt-2.5 font-semibold text-red-600';
+        initGPS();
+        return;
+      }
+
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 800;
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(video, 0, 0, w, h);
+
+      const stripH = Math.max(120, Math.round(h * 0.22));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillRect(0, h - stripH, w, stripH);
+
+      const nowStr = new Date().toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+      });
+
+      ctx.fillStyle = '#FFFFFF';
+      const pad = 16;
+      let y = h - stripH + 26;
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(`${action}  |  ${currentUser.name}`, pad, y);
+      y += 24;
+      ctx.font = '14px sans-serif';
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText(`Date/Time: ${nowStr}`, pad, y);
+      y += 22;
+      ctx.fillText(`GPS: Lat ${currentGPS.lat}, Long ${currentGPS.lng}`, pad, y);
+      y += 22;
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = '#CBD5E1';
+      wrapText(ctx, `Loc: ${currentGPS.address}`, w - pad * 2).slice(0, 2).forEach(line => {
+        ctx.fillText(line, pad, y);
+        y += 16;
+      });
+
+      const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      video.classList.add('hidden');
+      const img = document.getElementById('previewImg');
+      img.src = stampedDataUrl;
+      img.classList.remove('hidden');
+      document.getElementById('actionButtons').classList.add('hidden');
+      document.getElementById('confirmBar').classList.remove('hidden');
+
+      pendingPayload = {
+        userId: currentUser.userId,
+        name: currentUser.name,
+        division: currentUser.division,
+        action,
+        lat: currentGPS.lat,
+        lng: currentGPS.lng,
+        address: currentGPS.address,
+        imageBase64: stampedDataUrl
+      };
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function retakePhoto() {
+      pendingPayload = null;
+      document.getElementById('previewImg').classList.add('hidden');
+      document.getElementById('video').classList.remove('hidden');
+      document.getElementById('confirmBar').classList.add('hidden');
+      document.getElementById('actionButtons').classList.remove('hidden');
+    }
+
+    async function submitStampedPhoto() {
+      if (!pendingPayload) return;
+      const btn = document.getElementById('btnSubmit');
+      const msg = document.getElementById('techMsg');
+      btn.disabled = true;
+      btn.textContent = 'Uploading to Drive...';
+
+      try {
+        const res = await callAPI({ action: 'submitAttendance', payload: pendingPayload });
+        if (res.success) {
+          msg.textContent = `✅ ${res.message} (${res.time})`;
+          msg.className = 'text-xs text-center mt-2.5 font-semibold text-emerald-600';
+          retakePhoto();
+          refreshTodayStatus();
+        } else {
+          msg.textContent = '❌ ' + res.message;
+          msg.className = 'text-xs text-center mt-2.5 font-semibold text-red-600';
+        }
+      } catch (err) {
+        msg.textContent = 'Error: ' + err.message;
+        msg.className = 'text-xs text-center mt-2.5 font-semibold text-red-600';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Upload & Save Attendance';
+      }
+    }
+
+    async function loadAdminRecords() {
+      const d = document.getElementById('adminDate').value;
+      const tbody = document.getElementById('adminTableBody');
+      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Loading...</td></tr>';
+
+      try {
+        const res = await callAPI({
+          action: 'getAttendanceRecords',
+          dateFilter: d,
+          role: currentUser.role,
+          division: currentUser.division
+        });
+        const rows = res.records || [];
+        const approvedCount = rows.filter(r => r.approvalStatus === 'APPROVED').length;
+        const pendingCount = rows.filter(r => r.approvalStatus === 'PENDING').length;
+
+        document.getElementById('panelStats').innerHTML = `
+          <span class="bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">Total: ${rows.length}</span>
+          <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">Approved: ${approvedCount}</span>
+          <span class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full">Pending: ${pendingCount}</span>
+        `;
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Is date par koi record nahi mila.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 whitespace-nowrap">${r.date}</td>
+            <td class="p-3 font-semibold">${r.name}</td>
+            <td class="p-3">${r.division}</td>
+            <td class="p-3">
+              ${r.checkInTime ? `<div>${r.checkInTime}</div>
+                <div class="flex gap-2 mt-1">
+                  <a href="${r.checkInPhoto}" target="_blank" class="text-blue-600 underline font-medium">Photo</a>
+                  <a href="${r.checkInGps}" target="_blank" class="text-emerald-600 underline font-medium">Map</a>
+                </div>` : '-'}
+            </td>
+            <td class="p-3">
+              ${r.checkOutTime ? `<div>${r.checkOutTime}</div>
+                <div class="flex gap-2 mt-1">
+                  <a href="${r.checkOutPhoto}" target="_blank" class="text-blue-600 underline font-medium">Photo</a>
+                  <a href="${r.checkOutGps}" target="_blank" class="text-emerald-600 underline font-medium">Map</a>
+                </div>` : '-'}
+            </td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                r.approvalStatus === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' :
+                r.approvalStatus === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+              }">${r.approvalStatus}</span>
+              ${r.approvedBy ? `<div class="text-[10px] text-slate-400 mt-0.5">by ${r.approvedBy}</div>` : ''}
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              <div class="flex gap-1">
+                <button onclick="handleApproval(${r.rowNumber}, 'APPROVED')"
+                  class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-[10px] font-bold">Approve</button>
+                <button onclick="handleApproval(${r.rowNumber}, 'REJECTED')"
+                  class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-[10px] font-bold">Reject</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-red-500">Error: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function handleApproval(rowNumber, status) {
+      let remarks = '';
+      if (status === 'REJECTED') {
+        remarks = prompt('Reject karne ka reason likhein (optional):') || '';
+      }
+      const res = await callAPI({
+        action: 'updateApproval',
+        rowNumber, status,
+        approvedBy: currentUser.name,
+        remarks
+      });
+      alert(res.message);
+      loadAdminRecords();
+    }
+
+    async function loadTechniciansList() {
+      const tbody = document.getElementById('techListBody');
+      try {
+        const res = await callAPI({
+          action: 'getTechniciansList',
+          role: currentUser.role,
+          division: currentUser.division
+        });
+        const list = res.techs || [];
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Koi technician nahi mila.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(t => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-mono">${t.userId}</td>
+            <td class="p-3 font-semibold">${t.name}</td>
+            <td class="p-3">${t.division}</td>
+            <td class="p-3">${t.passwordChanged === 'YES' ? '✅ Changed' : '⏳ Pending'}</td>
+            <td class="p-3">${t.deviceLocked ? '🔒 Locked' : '🔓 Unlocked'}</td>
+            <td class="p-3">
+              ${t.deviceLocked ? `<button onclick="doResetDevice('${t.userId}')"
+                class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded text-[10px] font-bold">
+                Reset Device
+              </button>` : '<span class="text-slate-400 text-[10px]">Ready for login</span>'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-red-500">Error: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function doResetDevice(userId) {
+      if (!confirm(`${userId} ka device lock reset karein?`)) return;
+      const res = await callAPI({ action: 'resetDeviceLock', targetUserId: userId });
+      alert(res.message);
+      loadTechniciansList();
+    }
+  </script>
+</body>
+</html>
