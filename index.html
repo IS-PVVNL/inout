@@ -82,7 +82,6 @@
         <div id="statusDetails" class="text-[11px] text-slate-700"></div>
       </div>
 
-      <!-- Main Check-In / Check-Out Action Card -->
       <div id="startCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
         <div class="flex items-center justify-between text-xs">
           <span class="font-bold text-slate-700">Mark Attendance</span>
@@ -102,7 +101,6 @@
         <p id="techMsg" class="text-xs text-center font-semibold"></p>
       </div>
 
-      <!-- On-Demand Camera Card (Native ratio, no zoom/crop) -->
       <div id="cameraCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
         <div class="flex items-center justify-between text-xs">
           <span id="cameraTitle" class="font-bold text-blue-900 uppercase">Capture Selfie</span>
@@ -214,6 +212,18 @@
     </main>
   </div>
 
+  <!-- SECURE PHOTO MODAL (Login Required) -->
+  <div id="photoModal" style="display: none;" class="fixed inset-0 bg-slate-900/90 z-50 items-center justify-center p-4" onclick="closePhotoModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-3 space-y-2 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-1">
+        <span id="photoModalTitle" class="text-xs font-bold text-slate-800">Attendance Photo</span>
+        <button onclick="closePhotoModal()" class="text-red-600 font-bold text-xs px-2 py-1 rounded hover:bg-red-50">Close ✕</button>
+      </div>
+      <div id="photoModalLoader" class="py-12 text-center text-xs text-slate-500 font-semibold">Loading secure photo...</div>
+      <img id="photoModalImg" class="hidden w-full h-auto max-h-[75vh] object-contain rounded-xl bg-black" alt="Attendance Photo" />
+    </div>
+  </div>
+
   <canvas id="canvas" class="hidden"></canvas>
 
   <script>
@@ -258,6 +268,7 @@
         const res = await callAPI({ action: 'login', userId: u, password: p, deviceId: getDeviceId() });
         if (!res.success) { msg.textContent = res.message; return; }
         currentUser = res.user;
+        sessionStorage.setItem('ATT_SESSION', JSON.stringify(currentUser));
         document.getElementById('loginView').style.display = 'none';
         if (currentUser.requirePasswordChange) {
           document.getElementById('pwdView').style.display = 'flex';
@@ -292,6 +303,7 @@
         const res = await callAPI({ action: 'changePassword', userId: currentUser.userId, newPassword: np });
         if (!res.success) { msg.textContent = res.message; return; }
         currentUser.requirePasswordChange = false;
+        sessionStorage.setItem('ATT_SESSION', JSON.stringify(currentUser));
         document.getElementById('pwdView').style.display = 'none';
         openDashboard();
       } catch (err) {
@@ -325,6 +337,7 @@
     function logout() {
       stopCameraStream();
       currentUser = null;
+      sessionStorage.removeItem('ATT_SESSION');
       location.reload();
     }
 
@@ -609,6 +622,8 @@
         }
         tbody.innerHTML = rows.map(r => {
           const isFinalized = (r.approvalStatus === 'APPROVED' || r.approvalStatus === 'REJECTED');
+          const safeName = String(r.name || '').replace(/'/g, "\\'");
+          const safeDiv = String(r.division || '').replace(/'/g, "\\'");
           return `
           <tr class="hover:bg-slate-50">
             <td class="p-3 whitespace-nowrap font-mono">${r.date}</td>
@@ -617,14 +632,14 @@
             <td class="p-3">
               ${r.checkInTime ? `<div class="font-mono">${r.checkInTime}</div>
                 <div class="flex gap-2 mt-1">
-                  <a href="${r.checkInPhoto}" target="_blank" class="text-blue-700 underline font-semibold">Photo</a>
+                  <button onclick="viewSecurePhoto('${r.checkInPhoto}', '${safeDiv}', '${safeName} (Check-In)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
                   <a href="${r.checkInGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
                 </div>` : '-'}
             </td>
             <td class="p-3">
               ${r.checkOutTime ? `<div class="font-mono">${r.checkOutTime}</div>
                 <div class="flex gap-2 mt-1">
-                  <a href="${r.checkOutPhoto}" target="_blank" class="text-blue-700 underline font-semibold">Photo</a>
+                  <button onclick="viewSecurePhoto('${r.checkOutPhoto}', '${safeDiv}', '${safeName} (Check-Out)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
                   <a href="${r.checkOutGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
                 </div>` : '-'}
             </td>
@@ -653,6 +668,42 @@
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-500">Error: ${err.message}</td></tr>`;
       }
+    }
+
+    async function viewSecurePhoto(photoUrl, rowDivision, title) {
+      const modal = document.getElementById('photoModal');
+      const img = document.getElementById('photoModalImg');
+      const loader = document.getElementById('photoModalLoader');
+      document.getElementById('photoModalTitle').textContent = title;
+
+      img.classList.add('hidden');
+      loader.classList.remove('hidden');
+      loader.textContent = 'Loading secure photo...';
+      modal.style.display = 'flex';
+
+      try {
+        const res = await callAPI({
+          action: 'getPhoto',
+          photoUrl,
+          role: currentUser.role,
+          division: currentUser.division,
+          rowDivision
+        });
+        if (res.success) {
+          img.src = res.dataUrl;
+          loader.classList.add('hidden');
+          img.classList.remove('hidden');
+        } else {
+          loader.textContent = '❌ ' + res.message;
+        }
+      } catch (err) {
+        loader.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photoModal').style.display = 'none';
+      document.getElementById('photoModalImg').src = '';
     }
 
     async function handleApproval(rowNumber, status) {
@@ -715,6 +766,24 @@
       alert(res.message);
       loadTechniciansList();
     }
+
+    // Auto-restore login session on page refresh (clears when tab is closed)
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = sessionStorage.getItem('ATT_SESSION');
+      if (saved) {
+        try {
+          currentUser = JSON.parse(saved);
+          document.getElementById('loginView').style.display = 'none';
+          if (currentUser.requirePasswordChange) {
+            document.getElementById('pwdView').style.display = 'flex';
+          } else {
+            openDashboard();
+          }
+        } catch (e) {
+          sessionStorage.removeItem('ATT_SESSION');
+        }
+      }
+    });
   </script>
 </body>
 </html>
