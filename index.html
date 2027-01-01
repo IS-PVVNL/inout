@@ -98,6 +98,10 @@
             Check-Out
           </button>
         </div>
+        <button id="btnLeave" onclick="doMarkLeave()"
+          class="w-full py-2.5 bg-slate-200 hover:bg-slate-300 disabled:opacity-40 text-slate-800 font-semibold rounded-xl text-xs transition active:scale-95">
+          Mark as Leave (Bypass Selfie/GPS)
+        </button>
         <p id="techMsg" class="text-xs text-center font-semibold"></p>
       </div>
 
@@ -119,19 +123,41 @@
           </button>
         </div>
 
-        <!-- Daily Work Summary Form (Shown only on CHECK-OUT after photo capture) -->
+        <!-- Daily Work Summary Form (Dropdown 0 to 10 on CHECK-OUT) -->
         <div id="workSummaryForm" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
           <div class="font-bold text-blue-900">Daily Work Summary (Required for Check-Out)</div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-1">Total Meters Installed</label>
-              <input id="inpMeters" type="number" min="0" placeholder="0"
-                class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <select id="inpMeters" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-1">Total MI Done</label>
-              <input id="inpMI" type="number" min="0" placeholder="0"
-                class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <select id="inpMI" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
             </div>
           </div>
           <div>
@@ -169,7 +195,7 @@
         <button onclick="switchTab('att')" id="tabAttBtn" class="bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium shadow">
           Attendance
         </button>
-        <button onclick="switchTab('dev')" id="tabDevBtn" class="hidden bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium">
+        <button onclick="switchTab('dev')" id="tabDevBtn" style="display: none;" class="bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium">
           Devices
         </button>
         <button onclick="logout()" class="bg-slate-800 hover:bg-slate-700 text-xs px-3 py-1.5 rounded-lg text-slate-200 font-medium">
@@ -195,8 +221,8 @@
             </div>
             <input id="searchInput" type="text" oninput="renderAdminTable()" placeholder="Search technician or ID..."
               class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 flex-1 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-blue-600" />
-            <select id="divFilter" onchange="renderAdminTable()"
-              class="hidden border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <select id="divFilter" onchange="renderAdminTable()" style="display: none;"
+              class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
               <option value="ALL">All Divisions</option>
             </select>
             <button onclick="loadAdminRecords()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold shadow">
@@ -277,7 +303,7 @@
     let currentGPS = { lat: null, lng: null, address: 'Fetching location...' };
     let pendingPayload = null;
     let allLoadedRecords = [];
-    const photoCache = {}; // Browser cache for instant re-viewing
+    const photoCache = {};
 
     async function callAPI(bodyObj) {
       const resp = await fetch(API_URL, {
@@ -365,8 +391,8 @@
         document.getElementById('panelTitle').textContent = isAdmin
           ? 'Admin Panel (All Divisions)'
           : `DI Panel (${currentUser.division})`;
-        document.getElementById('tabDevBtn').classList.toggle('hidden', !isAdmin);
-        document.getElementById('divFilter').classList.toggle('hidden', !isAdmin);
+        document.getElementById('tabDevBtn').style.display = isAdmin ? 'inline-block' : 'none';
+        document.getElementById('divFilter').style.display = isAdmin ? 'inline-block' : 'none';
 
         const today = new Date().toISOString().split('T')[0];
         document.getElementById('fromDate').value = today;
@@ -411,6 +437,7 @@
         const details = document.getElementById('statusDetails');
         const btnIn = document.getElementById('btnCheckIn');
         const btnOut = document.getElementById('btnCheckOut');
+        const btnLeave = document.getElementById('btnLeave');
 
         if (!st.checkedIn) {
           box.className = 'bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl space-y-1';
@@ -419,6 +446,18 @@
           details.innerHTML = 'You have not checked in today.';
           btnIn.disabled = false;
           btnOut.disabled = true;
+          btnLeave.disabled = false;
+        } else if (st.dayStatus === 'LEAVE') {
+          const appr = st.approvalStatus || 'PENDING';
+          box.className = 'bg-blue-50 border border-blue-200 text-blue-900 text-xs px-3.5 py-2.5 rounded-xl space-y-1';
+          badge.textContent = `LEAVE • ${appr}`;
+          badge.className = 'px-2 py-0.5 rounded bg-blue-700 text-white uppercase text-[10px]';
+          details.innerHTML = `Leave marked for today.` +
+            (st.workRemarks ? `<br/>Reason: <b>${st.workRemarks}</b>` : '') +
+            (st.approvalRemarks ? `<br/>Remarks: <span class="font-semibold">${st.approvalRemarks}</span>` : '');
+          btnIn.disabled = true;
+          btnOut.disabled = true;
+          btnLeave.disabled = true;
         } else {
           const appr = st.approvalStatus || 'PENDING';
           if (appr === 'APPROVED') {
@@ -439,9 +478,41 @@
             (st.approvalRemarks ? `<br/>Remarks: <span class="font-semibold">${st.approvalRemarks}</span>` : '');
           btnIn.disabled = true;
           btnOut.disabled = st.checkedOut;
+          btnLeave.disabled = true;
         }
       } catch (e) {
         console.error(e);
+      }
+    }
+
+    async function doMarkLeave() {
+      const reason = prompt('Enter reason for leave (e.g. Sick, Personal, Festival):');
+      if (reason === null) return;
+      if (!confirm('Mark today as LEAVE? You will not be able to Check-In/Out today.')) return;
+
+      const btn = document.getElementById('btnLeave');
+      const msg = document.getElementById('techMsg');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      try {
+        const res = await callAPI({
+          action: 'markLeave',
+          payload: {
+            userId: currentUser.userId,
+            name: currentUser.name,
+            division: currentUser.division,
+            reason: reason.trim()
+          }
+        });
+        msg.textContent = (res.success ? '✅ ' : '❌ ') + res.message;
+        msg.className = `text-xs text-center font-semibold ${res.success ? 'text-emerald-600' : 'text-red-600'}`;
+        if (res.success) refreshTodayStatus();
+      } catch (err) {
+        msg.textContent = 'Error: ' + err.message;
+        msg.className = 'text-xs text-center font-semibold text-red-600';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Mark as Leave (Bypass Selfie/GPS)';
       }
     }
 
@@ -573,7 +644,6 @@
         y += Math.round(16 * scale);
       });
 
-      // Lower quality (0.60) for faster upload and fast viewing
       const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.60);
       video.classList.add('hidden');
       const img = document.getElementById('previewImg');
@@ -628,14 +698,8 @@
       if (!pendingPayload) return;
 
       if (pendingPayload.action === 'CHECK-OUT') {
-        const meters = document.getElementById('inpMeters').value.trim();
-        const mi = document.getElementById('inpMI').value.trim();
-        if (meters === '' || mi === '') {
-          alert('Please enter Total Meters Installed and Total MI Done (enter 0 if none).');
-          return;
-        }
-        pendingPayload.metersInstalled = Number(meters);
-        pendingPayload.miDone = Number(mi);
+        pendingPayload.metersInstalled = Number(document.getElementById('inpMeters').value);
+        pendingPayload.miDone = Number(document.getElementById('inpMI').value);
         pendingPayload.workRemarks = document.getElementById('inpWorkRemarks').value.trim();
       }
 
@@ -649,8 +713,8 @@
         if (res.success) {
           msg.textContent = `✅ ${res.message} (${res.time})`;
           msg.className = 'text-xs text-center font-semibold text-emerald-600';
-          document.getElementById('inpMeters').value = '';
-          document.getElementById('inpMI').value = '';
+          document.getElementById('inpMeters').value = '0';
+          document.getElementById('inpMI').value = '0';
           document.getElementById('inpWorkRemarks').value = '';
           closeCamera();
           refreshTodayStatus();
@@ -683,7 +747,6 @@
         });
         allLoadedRecords = res.records || [];
 
-        // Populate Division dropdown for Admin
         if (currentUser.role === 'ADMIN') {
           const sel = document.getElementById('divFilter');
           const prevVal = sel.value;
@@ -719,12 +782,14 @@
       const approvedCount = rows.filter(r => r.approvalStatus === 'APPROVED').length;
       const pendingCount = rows.filter(r => r.approvalStatus === 'PENDING').length;
       const lateCount = rows.filter(r => r.lateFlag === 'LATE').length;
+      const leaveCount = rows.filter(r => r.dayStatus === 'LEAVE').length;
 
       document.getElementById('panelStats').innerHTML = `
         <span class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-lg">Total: ${rows.length}</span>
         <span class="bg-green-100 text-green-800 px-2.5 py-1 rounded-lg">Approved: ${approvedCount}</span>
         <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">Pending: ${pendingCount}</span>
         <span class="bg-red-100 text-red-800 px-2.5 py-1 rounded-lg">Late: ${lateCount}</span>
+        <span class="bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg">Leave: ${leaveCount}</span>
       `;
 
       if (!rows.length) {
@@ -736,6 +801,7 @@
         const isFinalized = (r.approvalStatus === 'APPROVED' || r.approvalStatus === 'REJECTED');
         const safeName = String(r.name || '').replace(/'/g, "\\'");
         const safeDiv = String(r.division || '').replace(/'/g, "\\'");
+        const isLeave = (r.dayStatus === 'LEAVE');
         return `
         <tr class="hover:bg-slate-50">
           <td class="p-3 whitespace-nowrap font-mono">${r.date}</td>
@@ -745,25 +811,34 @@
           </td>
           <td class="p-3">${r.division}</td>
           <td class="p-3">
-            ${r.checkInTime ? `<div class="font-mono flex items-center gap-1">
-                <span>${r.checkInTime}</span>
-                ${r.lateFlag === 'LATE' ? '<span class="bg-red-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">LATE</span>' : ''}
-              </div>
-              <div class="flex gap-2 mt-1">
-                <button onclick="viewSecurePhoto('${r.checkInPhoto}', '${safeDiv}', '${safeName} (Check-In)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
-                <a href="${r.checkInGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
-              </div>` : '-'}
+            ${isLeave
+              ? `<span class="bg-blue-700 text-white text-[10px] px-2 py-0.5 rounded font-bold uppercase">LEAVE</span>`
+              : (r.checkInTime ? `<div class="font-mono flex items-center gap-1 flex-wrap">
+                  <span>${r.checkInTime}</span>
+                  ${r.lateFlag === 'LATE'
+                    ? `<span class="bg-red-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">LATE</span>` +
+                      (currentUser.role === 'ADMIN'
+                        ? `<button onclick="handleRevokeLate(${r.rowNumber})" class="text-[9px] bg-slate-200 hover:bg-slate-300 text-slate-800 px-1.5 py-0.5 rounded font-semibold cursor-pointer">Revoke</button>`
+                        : '')
+                    : ''}
+                </div>
+                <div class="flex gap-2 mt-1">
+                  <button onclick="viewSecurePhoto('${r.checkInPhoto}', '${safeDiv}', '${safeName} (Check-In)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
+                  <a href="${r.checkInGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
+                </div>` : '-')}
           </td>
           <td class="p-3">
-            ${r.checkOutTime ? `<div class="font-mono">${r.checkOutTime}</div>
+            ${isLeave ? '-' : (r.checkOutTime ? `<div class="font-mono">${r.checkOutTime}</div>
               <div class="flex gap-2 mt-1">
                 <button onclick="viewSecurePhoto('${r.checkOutPhoto}', '${safeDiv}', '${safeName} (Check-Out)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
                 <a href="${r.checkOutGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
-              </div>` : '-'}
+              </div>` : '-')}
           </td>
           <td class="p-3 text-[11px]">
-            ${r.metersInstalled !== '' ? `<div>Mtr: <b>${r.metersInstalled}</b> | MI: <b>${r.miDone}</b></div>` : '-'}
-            ${r.workRemarks ? `<div class="text-slate-500 text-[10px] truncate max-w-[140px]" title="${r.workRemarks}">${r.workRemarks}</div>` : ''}
+            ${isLeave
+              ? `<div class="text-slate-600 font-medium">${r.workRemarks || 'No reason given'}</div>`
+              : (r.metersInstalled !== '' ? `<div>Mtr: <b>${r.metersInstalled}</b> | MI: <b>${r.miDone}</b></div>` : '-')}
+            ${(!isLeave && r.workRemarks) ? `<div class="text-slate-500 text-[10px] truncate max-w-[140px]" title="${r.workRemarks}">${r.workRemarks}</div>` : ''}
           </td>
           <td class="p-3 font-mono font-bold text-blue-900">${r.workingHours || '-'}</td>
           <td class="p-3">
@@ -794,20 +869,29 @@
         alert('No records to export.');
         return;
       }
+
+      const extractLatLng = (gpsUrl) => {
+        const m = String(gpsUrl || '').match(/q=([-.\d]+),([-.\d]+)/);
+        return m ? `${m[1]}, ${m[2]}` : (gpsUrl || '');
+      };
+
       const headers = [
-        'Date', 'UserID', 'Name', 'Division',
-        'Check-In Time', 'Late Flag', 'Check-Out Time', 'Working Hours',
-        'Meters Installed', 'MI Done', 'Work Remarks',
+        'Date', 'UserID', 'Name', 'Division', 'Day Status',
+        'Check-In Time', 'Late Flag', 'Check-In Lat/Long', 'Check-In Address', 'Check-In Map Link',
+        'Check-Out Time', 'Check-Out Lat/Long', 'Check-Out Address', 'Check-Out Map Link',
+        'Working Hours', 'Meters Installed', 'MI Done', 'Work Remarks / Leave Reason',
         'Approval Status', 'Approved By', 'Approval Remarks'
       ];
+
       const csvLines = [headers.join(',')];
       const esc = (v) => `"${String(v !== undefined && v !== null ? v : '').replace(/"/g, '""')}"`;
 
       rows.forEach(r => {
         csvLines.push([
-          r.date, r.userId, r.name, r.division,
-          r.checkInTime, r.lateFlag, r.checkOutTime, r.workingHours,
-          r.metersInstalled, r.miDone, r.workRemarks,
+          r.date, r.userId, r.name, r.division, r.dayStatus,
+          r.checkInTime, r.lateFlag, extractLatLng(r.checkInGps), r.checkInAddress, r.checkInGps,
+          r.checkOutTime, extractLatLng(r.checkOutGps), r.checkOutAddress, r.checkOutGps,
+          r.workingHours, r.metersInstalled, r.miDone, r.workRemarks,
           r.approvalStatus, r.approvedBy, r.remarks
         ].map(esc).join(','));
       });
@@ -828,7 +912,6 @@
       document.getElementById('photoModalTitle').textContent = title;
       modal.style.display = 'flex';
 
-      // Instant load if already cached in browser
       if (photoCache[photoUrl]) {
         img.src = photoCache[photoUrl];
         loader.classList.add('hidden');
@@ -871,7 +954,7 @@
       if (status === 'REJECTED') {
         remarks = prompt('Enter reason for rejection (optional):') || '';
       }
-      if (!confirm(`Are you sure you want to mark this attendance as ${status}? Once locked, it cannot be changed.`)) return;
+      if (!confirm(`Are you sure you want to mark this record as ${status}? Once locked, it cannot be changed.`)) return;
 
       const res = await callAPI({
         action: 'updateApproval',
@@ -884,6 +967,22 @@
       });
       alert(res.message);
       loadAdminRecords();
+    }
+
+    async function handleRevokeLate(rowNumber) {
+      if (!confirm('Are you sure you want to revoke the LATE mark for this attendance?')) return;
+      try {
+        const res = await callAPI({
+          action: 'revokeLate',
+          rowNumber,
+          role: currentUser.role,
+          approvedBy: currentUser.name
+        });
+        alert(res.message);
+        if (res.success) loadAdminRecords();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
     }
 
     async function loadTechniciansList() {
