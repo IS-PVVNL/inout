@@ -119,6 +119,28 @@
           </button>
         </div>
 
+        <!-- Daily Work Summary Form (Shown only on CHECK-OUT after photo capture) -->
+        <div id="workSummaryForm" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+          <div class="font-bold text-blue-900">Daily Work Summary (Required for Check-Out)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-600 mb-1">Total Meters Installed</label>
+              <input id="inpMeters" type="number" min="0" placeholder="0"
+                class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-600 mb-1">Total MI Done</label>
+              <input id="inpMI" type="number" min="0" placeholder="0"
+                class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-600 mb-1">Other Task / Remarks</label>
+            <textarea id="inpWorkRemarks" rows="2" placeholder="Optional remarks..."
+              class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+          </div>
+        </div>
+
         <div id="confirmBar" class="hidden space-y-2">
           <button id="btnSubmit" onclick="submitStampedPhoto()"
             class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow transition active:scale-95">
@@ -140,7 +162,7 @@
         <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-8 w-auto max-w-[100px] object-contain rounded bg-white/10 p-0.5">
         <div>
           <h1 id="panelTitle" class="text-sm sm:text-base font-bold leading-tight">Dashboard</h1>
-          <p class="text-[11px] text-blue-200 leading-tight">Inhouse Technicians Attendance Portal</p>
+          <p class="text-[11px] text-blue-200 leading-tight">Smart Meter Attendance Portal</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
@@ -156,14 +178,32 @@
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto p-4 space-y-4">
+    <main class="max-w-7xl mx-auto p-4 space-y-4">
       <div id="tabAtt" class="space-y-3">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <input id="adminDate" type="date" onchange="loadAdminRecords()"
-              class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        <!-- Filters & Export Bar -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500">From:</span>
+              <input id="fromDate" type="date" onchange="loadAdminRecords()"
+                class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500">To:</span>
+              <input id="toDate" type="date" onchange="loadAdminRecords()"
+                class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <input id="searchInput" type="text" oninput="renderAdminTable()" placeholder="Search technician or ID..."
+              class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 flex-1 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <select id="divFilter" onchange="renderAdminTable()"
+              class="hidden border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="ALL">All Divisions</option>
+            </select>
             <button onclick="loadAdminRecords()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold shadow">
               Refresh
+            </button>
+            <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold shadow">
+              ⬇ Download CSV
             </button>
           </div>
           <div id="panelStats" class="flex flex-wrap gap-2 text-[11px] font-bold"></div>
@@ -178,18 +218,20 @@
                 <th class="p-3">Division</th>
                 <th class="p-3">Check-In</th>
                 <th class="p-3">Check-Out</th>
+                <th class="p-3">Work Summary</th>
                 <th class="p-3">Working Hrs</th>
                 <th class="p-3">Approval</th>
                 <th class="p-3">Action</th>
               </tr>
             </thead>
             <tbody id="adminTableBody" class="divide-y divide-slate-100">
-              <tr><td colspan="8" class="p-6 text-center text-slate-400">Loading...</td></tr>
+              <tr><td colspan="9" class="p-6 text-center text-slate-400">Loading...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
+      <!-- DEVICES & PASSWORD RESET TAB (ADMIN ONLY) -->
       <div id="tabDev" class="hidden">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -200,7 +242,7 @@
                 <th class="p-3">Division</th>
                 <th class="p-3">Password Set</th>
                 <th class="p-3">Device Status</th>
-                <th class="p-3">Action</th>
+                <th class="p-3">Actions</th>
               </tr>
             </thead>
             <tbody id="techListBody" class="divide-y divide-slate-100">
@@ -212,7 +254,7 @@
     </main>
   </div>
 
-  <!-- SECURE PHOTO MODAL (Login Required) -->
+  <!-- SECURE PHOTO MODAL -->
   <div id="photoModal" style="display: none;" class="fixed inset-0 bg-slate-900/90 z-50 items-center justify-center p-4" onclick="closePhotoModal()">
     <div class="bg-white rounded-2xl max-w-md w-full p-3 space-y-2 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between px-1">
@@ -234,6 +276,8 @@
     let currentAction = '';
     let currentGPS = { lat: null, lng: null, address: 'Fetching location...' };
     let pendingPayload = null;
+    let allLoadedRecords = [];
+    const photoCache = {}; // Browser cache for instant re-viewing
 
     async function callAPI(bodyObj) {
       const resp = await fetch(API_URL, {
@@ -322,7 +366,11 @@
           ? 'Admin Panel (All Divisions)'
           : `DI Panel (${currentUser.division})`;
         document.getElementById('tabDevBtn').classList.toggle('hidden', !isAdmin);
-        document.getElementById('adminDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('divFilter').classList.toggle('hidden', !isAdmin);
+
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('fromDate').value = today;
+        document.getElementById('toDate').value = today;
         loadAdminRecords();
         if (isAdmin) loadTechniciansList();
       } else {
@@ -383,10 +431,11 @@
             box.className = 'bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl space-y-1';
             badge.className = 'px-2 py-0.5 rounded bg-amber-500 text-white uppercase text-[10px]';
           }
-          badge.textContent = appr;
+          badge.textContent = appr + (st.lateFlag === 'LATE' ? ' • LATE' : '');
           details.innerHTML = `Check-In: <b>${st.checkInTime}</b>` +
             (st.checkOutTime ? ` | Check-Out: <b>${st.checkOutTime}</b>` : '') +
             (st.workingHours ? `<br/>Working Hours: <b>${st.workingHours}</b>` : '') +
+            (st.metersInstalled !== '' ? ` | Meters: <b>${st.metersInstalled}</b> | MI: <b>${st.miDone}</b>` : '') +
             (st.approvalRemarks ? `<br/>Remarks: <span class="font-semibold">${st.approvalRemarks}</span>` : '');
           btnIn.disabled = true;
           btnOut.disabled = st.checkedOut;
@@ -453,6 +502,7 @@
       document.getElementById('video').classList.remove('hidden');
       document.getElementById('captureBar').classList.remove('hidden');
       document.getElementById('confirmBar').classList.add('hidden');
+      document.getElementById('workSummaryForm').classList.add('hidden');
 
       try {
         streamRef = await navigator.mediaDevices.getUserMedia({
@@ -472,6 +522,7 @@
       pendingPayload = null;
       document.getElementById('cameraCard').classList.add('hidden');
       document.getElementById('startCard').classList.remove('hidden');
+      document.getElementById('workSummaryForm').classList.add('hidden');
     }
 
     function captureAndStamp() {
@@ -522,13 +573,18 @@
         y += Math.round(16 * scale);
       });
 
-      const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      // Lower quality (0.60) for faster upload and fast viewing
+      const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.60);
       video.classList.add('hidden');
       const img = document.getElementById('previewImg');
       img.src = stampedDataUrl;
       img.classList.remove('hidden');
       document.getElementById('captureBar').classList.add('hidden');
       document.getElementById('confirmBar').classList.remove('hidden');
+
+      if (currentAction === 'CHECK-OUT') {
+        document.getElementById('workSummaryForm').classList.remove('hidden');
+      }
 
       pendingPayload = {
         userId: currentUser.userId,
@@ -564,11 +620,25 @@
       document.getElementById('previewImg').classList.add('hidden');
       document.getElementById('video').classList.remove('hidden');
       document.getElementById('confirmBar').classList.add('hidden');
+      document.getElementById('workSummaryForm').classList.add('hidden');
       document.getElementById('captureBar').classList.remove('hidden');
     }
 
     async function submitStampedPhoto() {
       if (!pendingPayload) return;
+
+      if (pendingPayload.action === 'CHECK-OUT') {
+        const meters = document.getElementById('inpMeters').value.trim();
+        const mi = document.getElementById('inpMI').value.trim();
+        if (meters === '' || mi === '') {
+          alert('Please enter Total Meters Installed and Total MI Done (enter 0 if none).');
+          return;
+        }
+        pendingPayload.metersInstalled = Number(meters);
+        pendingPayload.miDone = Number(mi);
+        pendingPayload.workRemarks = document.getElementById('inpWorkRemarks').value.trim();
+      }
+
       const btn = document.getElementById('btnSubmit');
       const msg = document.getElementById('techMsg');
       btn.disabled = true;
@@ -579,6 +649,9 @@
         if (res.success) {
           msg.textContent = `✅ ${res.message} (${res.time})`;
           msg.className = 'text-xs text-center font-semibold text-emerald-600';
+          document.getElementById('inpMeters').value = '';
+          document.getElementById('inpMI').value = '';
+          document.getElementById('inpWorkRemarks').value = '';
           closeCamera();
           refreshTodayStatus();
         } else {
@@ -595,79 +668,157 @@
     }
 
     async function loadAdminRecords() {
-      const d = document.getElementById('adminDate').value;
+      const fromDate = document.getElementById('fromDate').value;
+      const toDate = document.getElementById('toDate').value;
       const tbody = document.getElementById('adminTableBody');
-      tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-400">Loading...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-slate-400">Loading...</td></tr>';
 
       try {
         const res = await callAPI({
           action: 'getAttendanceRecords',
-          dateFilter: d,
+          fromDate,
+          toDate,
           role: currentUser.role,
           division: currentUser.division
         });
-        const rows = res.records || [];
-        const approvedCount = rows.filter(r => r.approvalStatus === 'APPROVED').length;
-        const pendingCount = rows.filter(r => r.approvalStatus === 'PENDING').length;
+        allLoadedRecords = res.records || [];
 
-        document.getElementById('panelStats').innerHTML = `
-          <span class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-lg">Total: ${rows.length}</span>
-          <span class="bg-green-100 text-green-800 px-2.5 py-1 rounded-lg">Approved: ${approvedCount}</span>
-          <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">Pending: ${pendingCount}</span>
-        `;
-
-        if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-400">No attendance records found for this date.</td></tr>';
-          return;
+        // Populate Division dropdown for Admin
+        if (currentUser.role === 'ADMIN') {
+          const sel = document.getElementById('divFilter');
+          const prevVal = sel.value;
+          const divs = [...new Set(allLoadedRecords.map(r => r.division).filter(Boolean))].sort();
+          sel.innerHTML = '<option value="ALL">All Divisions</option>' +
+            divs.map(d => `<option value="${d}">${d}</option>`).join('');
+          if (divs.includes(prevVal)) sel.value = prevVal;
         }
-        tbody.innerHTML = rows.map(r => {
-          const isFinalized = (r.approvalStatus === 'APPROVED' || r.approvalStatus === 'REJECTED');
-          const safeName = String(r.name || '').replace(/'/g, "\\'");
-          const safeDiv = String(r.division || '').replace(/'/g, "\\'");
-          return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3 whitespace-nowrap font-mono">${r.date}</td>
-            <td class="p-3 font-bold text-slate-900">${r.name}</td>
-            <td class="p-3">${r.division}</td>
-            <td class="p-3">
-              ${r.checkInTime ? `<div class="font-mono">${r.checkInTime}</div>
-                <div class="flex gap-2 mt-1">
-                  <button onclick="viewSecurePhoto('${r.checkInPhoto}', '${safeDiv}', '${safeName} (Check-In)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
-                  <a href="${r.checkInGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
-                </div>` : '-'}
-            </td>
-            <td class="p-3">
-              ${r.checkOutTime ? `<div class="font-mono">${r.checkOutTime}</div>
-                <div class="flex gap-2 mt-1">
-                  <button onclick="viewSecurePhoto('${r.checkOutPhoto}', '${safeDiv}', '${safeName} (Check-Out)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
-                  <a href="${r.checkOutGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
-                </div>` : '-'}
-            </td>
-            <td class="p-3 font-mono font-bold text-blue-900">${r.workingHours || '-'}</td>
-            <td class="p-3">
-              <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase ${
-                r.approvalStatus === 'APPROVED' ? 'bg-green-600 text-white' :
-                r.approvalStatus === 'REJECTED' ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'
-              }">${r.approvalStatus}</span>
-              ${r.approvedBy ? `<div class="text-[10px] text-slate-400 mt-1">by ${r.approvedBy}</div>` : ''}
-            </td>
-            <td class="p-3 whitespace-nowrap">
-              ${isFinalized
-                ? `<span class="text-[11px] font-semibold text-slate-400">🔒 Finalized</span>`
-                : `<div class="flex gap-1.5">
-                    <button onclick="handleApproval(${r.rowNumber}, 'APPROVED')"
-                      class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">Approve</button>
-                    <button onclick="handleApproval(${r.rowNumber}, 'REJECTED')"
-                      class="bg-red-600 hover:bg-red-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">Reject</button>
-                  </div>`
-              }
-            </td>
-          </tr>
-        `;
-        }).join('');
+
+        renderAdminTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-500">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-red-500">Error: ${err.message}</td></tr>`;
       }
+    }
+
+    function getFilteredRecords() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const divSel = document.getElementById('divFilter').value;
+
+      return allLoadedRecords.filter(r => {
+        const matchDiv = (currentUser.role !== 'ADMIN' || divSel === 'ALL' || r.division === divSel);
+        const matchQuery = !q ||
+          String(r.name || '').toLowerCase().includes(q) ||
+          String(r.userId || '').toLowerCase().includes(q);
+        return matchDiv && matchQuery;
+      });
+    }
+
+    function renderAdminTable() {
+      const rows = getFilteredRecords();
+      const tbody = document.getElementById('adminTableBody');
+
+      const approvedCount = rows.filter(r => r.approvalStatus === 'APPROVED').length;
+      const pendingCount = rows.filter(r => r.approvalStatus === 'PENDING').length;
+      const lateCount = rows.filter(r => r.lateFlag === 'LATE').length;
+
+      document.getElementById('panelStats').innerHTML = `
+        <span class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-lg">Total: ${rows.length}</span>
+        <span class="bg-green-100 text-green-800 px-2.5 py-1 rounded-lg">Approved: ${approvedCount}</span>
+        <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">Pending: ${pendingCount}</span>
+        <span class="bg-red-100 text-red-800 px-2.5 py-1 rounded-lg">Late: ${lateCount}</span>
+      `;
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-slate-400">No attendance records found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const isFinalized = (r.approvalStatus === 'APPROVED' || r.approvalStatus === 'REJECTED');
+        const safeName = String(r.name || '').replace(/'/g, "\\'");
+        const safeDiv = String(r.division || '').replace(/'/g, "\\'");
+        return `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 whitespace-nowrap font-mono">${r.date}</td>
+          <td class="p-3 font-bold text-slate-900">
+            ${r.name}
+            <div class="text-[10px] font-mono font-normal text-slate-400">${r.userId}</div>
+          </td>
+          <td class="p-3">${r.division}</td>
+          <td class="p-3">
+            ${r.checkInTime ? `<div class="font-mono flex items-center gap-1">
+                <span>${r.checkInTime}</span>
+                ${r.lateFlag === 'LATE' ? '<span class="bg-red-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">LATE</span>' : ''}
+              </div>
+              <div class="flex gap-2 mt-1">
+                <button onclick="viewSecurePhoto('${r.checkInPhoto}', '${safeDiv}', '${safeName} (Check-In)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
+                <a href="${r.checkInGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
+              </div>` : '-'}
+          </td>
+          <td class="p-3">
+            ${r.checkOutTime ? `<div class="font-mono">${r.checkOutTime}</div>
+              <div class="flex gap-2 mt-1">
+                <button onclick="viewSecurePhoto('${r.checkOutPhoto}', '${safeDiv}', '${safeName} (Check-Out)')" class="text-blue-700 underline font-semibold cursor-pointer">Photo</button>
+                <a href="${r.checkOutGps}" target="_blank" class="text-emerald-700 underline font-semibold">Map</a>
+              </div>` : '-'}
+          </td>
+          <td class="p-3 text-[11px]">
+            ${r.metersInstalled !== '' ? `<div>Mtr: <b>${r.metersInstalled}</b> | MI: <b>${r.miDone}</b></div>` : '-'}
+            ${r.workRemarks ? `<div class="text-slate-500 text-[10px] truncate max-w-[140px]" title="${r.workRemarks}">${r.workRemarks}</div>` : ''}
+          </td>
+          <td class="p-3 font-mono font-bold text-blue-900">${r.workingHours || '-'}</td>
+          <td class="p-3">
+            <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase ${
+              r.approvalStatus === 'APPROVED' ? 'bg-green-600 text-white' :
+              r.approvalStatus === 'REJECTED' ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'
+            }">${r.approvalStatus}</span>
+            ${r.approvedBy ? `<div class="text-[10px] text-slate-400 mt-1">by ${r.approvedBy}</div>` : ''}
+          </td>
+          <td class="p-3 whitespace-nowrap">
+            ${isFinalized
+              ? `<span class="text-[11px] font-semibold text-slate-400">🔒 Finalized</span>`
+              : `<div class="flex gap-1.5">
+                  <button onclick="handleApproval(${r.rowNumber}, 'APPROVED')"
+                    class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">Approve</button>
+                  <button onclick="handleApproval(${r.rowNumber}, 'REJECTED')"
+                    class="bg-red-600 hover:bg-red-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">Reject</button>
+                </div>`
+            }
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function exportCSV() {
+      const rows = getFilteredRecords();
+      if (!rows.length) {
+        alert('No records to export.');
+        return;
+      }
+      const headers = [
+        'Date', 'UserID', 'Name', 'Division',
+        'Check-In Time', 'Late Flag', 'Check-Out Time', 'Working Hours',
+        'Meters Installed', 'MI Done', 'Work Remarks',
+        'Approval Status', 'Approved By', 'Approval Remarks'
+      ];
+      const csvLines = [headers.join(',')];
+      const esc = (v) => `"${String(v !== undefined && v !== null ? v : '').replace(/"/g, '""')}"`;
+
+      rows.forEach(r => {
+        csvLines.push([
+          r.date, r.userId, r.name, r.division,
+          r.checkInTime, r.lateFlag, r.checkOutTime, r.workingHours,
+          r.metersInstalled, r.miDone, r.workRemarks,
+          r.approvalStatus, r.approvedBy, r.remarks
+        ].map(esc).join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Attendance_${document.getElementById('fromDate').value}_to_${document.getElementById('toDate').value}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     async function viewSecurePhoto(photoUrl, rowDivision, title) {
@@ -675,11 +826,19 @@
       const img = document.getElementById('photoModalImg');
       const loader = document.getElementById('photoModalLoader');
       document.getElementById('photoModalTitle').textContent = title;
+      modal.style.display = 'flex';
+
+      // Instant load if already cached in browser
+      if (photoCache[photoUrl]) {
+        img.src = photoCache[photoUrl];
+        loader.classList.add('hidden');
+        img.classList.remove('hidden');
+        return;
+      }
 
       img.classList.add('hidden');
       loader.classList.remove('hidden');
       loader.textContent = 'Loading secure photo...';
-      modal.style.display = 'flex';
 
       try {
         const res = await callAPI({
@@ -690,6 +849,7 @@
           rowDivision
         });
         if (res.success) {
+          photoCache[photoUrl] = res.dataUrl;
           img.src = res.dataUrl;
           loader.classList.add('hidden');
           img.classList.remove('hidden');
@@ -730,11 +890,7 @@
       if (currentUser.role !== 'ADMIN') return;
       const tbody = document.getElementById('techListBody');
       try {
-        const res = await callAPI({
-          action: 'getTechniciansList',
-          role: currentUser.role,
-          division: currentUser.division
-        });
+        const res = await callAPI({ action: 'getTechniciansList', role: currentUser.role });
         const list = res.techs || [];
         if (!list.length) {
           tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">No technicians found.</td></tr>';
@@ -747,11 +903,17 @@
             <td class="p-3">${t.division}</td>
             <td class="p-3">${t.passwordChanged === 'YES' ? '✅ Changed' : '⏳ Pending'}</td>
             <td class="p-3">${t.deviceLocked ? '🔒 Locked' : '🔓 Unlocked'}</td>
-            <td class="p-3">
-              ${t.deviceLocked ? `<button onclick="doResetDevice('${t.userId}')"
-                class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">
-                Reset Device
-              </button>` : '<span class="text-slate-400 text-[10px]">Ready for login</span>'}
+            <td class="p-3 whitespace-nowrap">
+              <div class="flex gap-1.5">
+                ${t.deviceLocked ? `<button onclick="doResetDevice('${t.userId}')"
+                  class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">
+                  Reset Device
+                </button>` : '<span class="text-slate-400 text-[10px] self-center">Device OK</span>'}
+                <button onclick="doResetPassword('${t.userId}')"
+                  class="bg-blue-700 hover:bg-blue-800 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shadow">
+                  Reset Password
+                </button>
+              </div>
             </td>
           </tr>
         `).join('');
@@ -763,6 +925,19 @@
     async function doResetDevice(userId) {
       if (!confirm(`Are you sure you want to reset the device lock for ${userId}?`)) return;
       const res = await callAPI({ action: 'resetDeviceLock', targetUserId: userId, role: currentUser.role });
+      alert(res.message);
+      loadTechniciansList();
+    }
+
+    async function doResetPassword(userId) {
+      const tempPwd = prompt(`Enter temporary password for ${userId}:`, '1234');
+      if (tempPwd === null) return;
+      const res = await callAPI({
+        action: 'resetUserPassword',
+        targetUserId: userId,
+        tempPassword: tempPwd,
+        role: currentUser.role
+      });
       alert(res.message);
       loadTechniciansList();
     }
