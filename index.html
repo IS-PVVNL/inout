@@ -25,7 +25,7 @@
       </div>
 
       <div class="space-y-2.5 text-left">
-        <input type="text" id="loginUser" placeholder="User ID (e.g. saurabh / di1 / admin)"
+        <input type="text" id="loginUser" placeholder="Enter User ID"
           class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
         <input type="password" id="loginPass" placeholder="Enter Password"
           class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
@@ -36,12 +36,6 @@
         class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">
         Unlock Portal
       </button>
-
-      <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400">
-        Tech: <span class="font-mono text-slate-600">saurabh / 1234</span> •
-        DI: <span class="font-mono text-slate-600">di1 / di123</span> •
-        Admin: <span class="font-mono text-slate-600">admin / admin123</span>
-      </div>
     </div>
   </div>
 
@@ -88,7 +82,7 @@
         <div id="statusDetails" class="text-[11px] text-slate-700"></div>
       </div>
 
-      <!-- Main Check-In / Check-Out Action Card (Camera is OFF until clicked) -->
+      <!-- Main Check-In / Check-Out Action Card -->
       <div id="startCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
         <div class="flex items-center justify-between text-xs">
           <span class="font-bold text-slate-700">Mark Attendance</span>
@@ -108,16 +102,16 @@
         <p id="techMsg" class="text-xs text-center font-semibold"></p>
       </div>
 
-      <!-- On-Demand Camera Card (4:3 Ratio) -->
+      <!-- On-Demand Camera Card (Native ratio, no zoom/crop) -->
       <div id="cameraCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
         <div class="flex items-center justify-between text-xs">
           <span id="cameraTitle" class="font-bold text-blue-900 uppercase">Capture Selfie</span>
           <button onclick="closeCamera()" class="text-red-600 font-semibold hover:underline">Cancel</button>
         </div>
 
-        <div class="relative bg-black rounded-xl overflow-hidden aspect-[3/4] w-full flex items-center justify-center">
-          <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-          <img id="previewImg" class="hidden w-full h-full object-cover" alt="Stamped Preview" />
+        <div class="relative bg-black rounded-xl overflow-hidden w-full flex items-center justify-center">
+          <video id="video" autoplay playsinline muted class="w-full h-auto max-h-[65vh] object-contain"></video>
+          <img id="previewImg" class="hidden w-full h-auto max-h-[65vh] object-contain" alt="Stamped Preview" />
         </div>
 
         <div id="captureBar">
@@ -399,7 +393,6 @@
           gpsEl.textContent = 'GPS Ready';
           gpsEl.className = 'font-semibold text-emerald-600';
           try {
-            // High-accuracy Google Maps reverse geocoding via backend (English street address)
             const geoRes = await callAPI({ action: 'reverseGeocode', lat: currentGPS.lat, lng: currentGPS.lng });
             if (geoRes && geoRes.address && geoRes.address !== `${currentGPS.lat}, ${currentGPS.lng}`) {
               currentGPS.address = geoRes.address;
@@ -450,7 +443,7 @@
 
       try {
         streamRef = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', aspectRatio: { ideal: 4 / 3 }, width: { ideal: 800 }, height: { ideal: 600 } },
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
           audio: false
         });
         document.getElementById('video').srcObject = streamRef;
@@ -473,34 +466,18 @@
       const canvas = document.getElementById('canvas');
       const ctx = canvas.getContext('2d');
 
-      // Force exact 4:3 output canvas (800 x 600) with center crop
-      const outW = 800;
-      const outH = 600;
+      const outW = video.videoWidth || 640;
+      const outH = video.videoHeight || 480;
       canvas.width = outW;
       canvas.height = outH;
-
-      const vw = video.videoWidth || 800;
-      const vh = video.videoHeight || 600;
-      const targetRatio = outW / outH;
-      const videoRatio = vw / vh;
-
-      let sx = 0, sy = 0, sw = vw, sh = vh;
-      if (videoRatio > targetRatio) {
-        sw = vh * targetRatio;
-        sx = (vw - sw) / 2;
-      } else {
-        sh = vw / targetRatio;
-        sy = (vh - sh) / 2;
-      }
 
       ctx.save();
       ctx.translate(outW, 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
+      ctx.drawImage(video, 0, 0, outW, outH);
       ctx.restore();
 
-      // Dark bottom GPS stamp bar
-      const stripH = 132;
+      const stripH = Math.max(115, Math.round(outH * 0.2));
       ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
       ctx.fillRect(0, outH - stripH, outW, stripH);
 
@@ -509,23 +486,27 @@
         hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
       });
 
+      const scale = outW / 640;
+      const pad = Math.round(16 * scale);
+      let y = outH - stripH + Math.round(28 * scale);
+
       ctx.fillStyle = '#FFFFFF';
-      const pad = 18;
-      let y = outH - stripH + 28;
-      ctx.font = 'bold 20px sans-serif';
+      ctx.font = `bold ${Math.round(19 * scale)}px sans-serif`;
       ctx.fillText(`${currentAction}  |  ${currentUser.name}`, pad, y);
-      y += 24;
-      ctx.font = '15px sans-serif';
+      y += Math.round(24 * scale);
+
+      ctx.font = `${Math.round(14 * scale)}px sans-serif`;
       ctx.fillStyle = '#E2E8F0';
       ctx.fillText(`Date/Time: ${nowStr}`, pad, y);
-      y += 22;
+      y += Math.round(22 * scale);
       ctx.fillText(`GPS: Lat ${currentGPS.lat}, Long ${currentGPS.lng}`, pad, y);
-      y += 22;
-      ctx.font = '13px sans-serif';
+      y += Math.round(22 * scale);
+
+      ctx.font = `${Math.round(12 * scale)}px sans-serif`;
       ctx.fillStyle = '#CBD5E1';
       wrapText(ctx, `Loc: ${currentGPS.address}`, outW - pad * 2).slice(0, 2).forEach(line => {
         ctx.fillText(line, pad, y);
-        y += 17;
+        y += Math.round(16 * scale);
       });
 
       const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
@@ -683,9 +664,12 @@
 
       const res = await callAPI({
         action: 'updateApproval',
-        rowNumber, status,
+        rowNumber,
+        status,
         approvedBy: currentUser.name,
-        remarks
+        remarks,
+        role: currentUser.role,
+        division: currentUser.division
       });
       alert(res.message);
       loadAdminRecords();
